@@ -75,6 +75,10 @@ class Analysis(BaseModel):
     diagnoses: List[Diagnosis] = Field(default_factory=list, description="Differential diagnoses")
     diagnostic_tests: List[DiagnosticTest] = Field(default_factory=list, description="Suggested diagnostic tests")
     missing_info: List[str] = Field(default_factory=list, description="Missing or unclear information")
+    final_consensus: Optional[str] = Field(
+        default=None,
+        description="Combined OpenAI/Gemini consensus after RAG output",
+    )
     created_at: datetime = Field(default_factory=get_ist_now)
     updated_at: datetime = Field(default_factory=get_ist_now)
 

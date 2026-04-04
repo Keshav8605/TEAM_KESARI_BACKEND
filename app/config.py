@@ -17,6 +17,12 @@ class Settings(BaseSettings):
 
     # OpenAI Configuration
     OPENAI_API_KEY: str
+    # Small/cheap model for short consensus calls only
+    OPENAI_CONSENSUS_MODEL: str = "gpt-4o-mini"
+
+    # Google Gemini (Flash for multi-LLM consensus)
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-3-flash-preview"
 
     # Application Settings
     APP_NAME: str = "Clinical Dashboard API"

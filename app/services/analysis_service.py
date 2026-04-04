@@ -17,6 +17,11 @@ from app.ml_pipeline.diagnosis import generate_differential_diagnosis
 from app.ml_pipeline.explainability.traceability import find_triggering_sentences
 from app.ml_pipeline.explainability.confidence_explainer import explain_confidence
 from app.ml_pipeline.llm.followup_qa import answer_followup_question
+from app.config import settings
+from app.ml_pipeline.multi_llm_consensus import (
+    run_multi_llm_consensus,
+    print_consensus_outputs,
+)
 
 
 class AnalysisService:
@@ -149,10 +154,10 @@ class AnalysisService:
                         source_name="MedlinePlus"
                     ))
 
-            # Determine confidence level
-            if diag["confidence"] >= 0.75:
+            # Match calibrated confidence band (top differential rarely exceeds ~0.38)
+            if diag["confidence"] >= 0.28:
                 conf_level = "high"
-            elif diag["confidence"] >= 0.45:
+            elif diag["confidence"] >= 0.20:
                 conf_level = "medium"
             else:
                 conf_level = "low"
@@ -185,11 +190,24 @@ class AnalysisService:
             summary=summary_obj,
             diagnoses=diagnoses_enhanced,
             diagnostic_tests=diagnostic_tests,
-            missing_info=missing_info
+            missing_info=missing_info,
+        )
+
+        if not settings.GEMINI_API_KEY:
+            raise ValueError(
+                "GEMINI_API_KEY is required for analysis (multi-LLM consensus). "
+                "Set it in your environment or .env file."
+            )
+
+        consensus = await run_multi_llm_consensus(analysis.model_dump())
+        print_consensus_outputs(consensus)
+
+        analysis_to_store = analysis.model_copy(
+            update={"final_consensus": consensus.final_combined or ""}
         )
 
         # 15. Save to database
-        await self.collection.insert_one(analysis.model_dump())
+        await self.collection.insert_one(analysis_to_store.model_dump())
 
         return await self.collection.find_one({"analysis_id": analysis_id})
 

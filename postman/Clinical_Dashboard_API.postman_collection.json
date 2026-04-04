@@ -1,0 +1,258 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-clinical-dashboard-api",
+    "name": "Clinical Dashboard API",
+    "description": "FastAPI clinical dashboard: auth (Bearer), patients, analysis (multipart + ML consensus), follow-up, PDF export.\n\n**Setup**\n1. Set collection variables: `baseUrl` (default `http://localhost:10000`), `firebaseToken` (Bearer value; without Firebase init, any string ≥10 chars works as UID).\n2. Run **Auth → Verify Doctor** first (needs valid JSON body).\n3. **Patients → Create Patient**, copy `patient_id` into `patientId`.\n4. **Analysis → Create Analysis** uses `patientId` and optional `typed_text` (calls OpenAI/Gemini — ensure keys in `.env`).\n5. Copy `analysis_id` from response into `analysisId` for get/followup/export.\n\n**Note:** `GET /api/analysis/dashboard/stats` is a separate path from `GET /api/analysis/{analysis_id}` — both are included below.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:10000" },
+    { "key": "firebaseToken", "value": "dev-test-firebase-uid-1234567890" },
+    { "key": "patientId", "value": "" },
+    { "key": "analysisId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{firebaseToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Public",
+      "item": [
+        {
+          "name": "Root",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/"
+          }
+        },
+        {
+          "name": "Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Verify Doctor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dr.test@example.com\",\n  \"full_name\": \"Dr. Test User\",\n  \"specialty\": \"Internal Medicine\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify",
+            "description": "Requires Bearer token; UID must be at least 10 characters if Firebase Admin is not configured."
+          }
+        },
+        {
+          "name": "Get Current Doctor (me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patients",
+      "item": [
+        {
+          "name": "Create Patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Jane Doe\",\n  \"age\": 45,\n  \"sex\": \"female\",\n  \"mrn\": \"MRN-POSTMAN-001\",\n  \"contact\": {\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"+1-555-0100\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/patients"
+          }
+        },
+        {
+          "name": "List Patients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/patients?page=1&limit=20&search="
+          }
+        },
+        {
+          "name": "Get Patient by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/patients/{{patientId}}"
+          }
+        },
+        {
+          "name": "Update Patient",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 46,\n  \"mrn\": \"MRN-POSTMAN-001\"\n}"
+            },
+            "url": "{{baseUrl}}/api/patients/{{patientId}}"
+          }
+        },
+        {
+          "name": "Get Patient Analyses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/analyses"
+          }
+        },
+        {
+          "name": "Delete Patient",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/patients/{{patientId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analysis",
+      "item": [
+        {
+          "name": "Create Analysis (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "patient_id",
+                  "value": "{{patientId}}",
+                  "type": "text",
+                  "description": "Required. Use patientId from Create Patient response."
+                },
+                {
+                  "key": "typed_text",
+                  "value": "Patient reports fever and sore throat for 3 days. No rash. Mild cough.",
+                  "type": "text"
+                },
+                {
+                  "key": "audio_files",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                },
+                {
+                  "key": "pdf_files",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                },
+                {
+                  "key": "image_files",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analysis/create",
+            "description": "Runs ML pipeline + OpenAI/Gemini consensus. Requires GEMINI_API_KEY and OPENAI_API_KEY. Heavy — may take a minute."
+          }
+        },
+        {
+          "name": "Get Analysis by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/analysis/{{analysisId}}"
+          }
+        },
+        {
+          "name": "Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/analysis/dashboard/stats"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Follow-up",
+      "item": [
+        {
+          "name": "Ask Follow-up Question",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"What key features support the top diagnosis?\"\n}"
+            },
+            "url": "{{baseUrl}}/api/analysis/{{analysisId}}/followup"
+          }
+        },
+        {
+          "name": "Get Follow-up History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/analysis/{{analysisId}}/followup"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Export",
+      "item": [
+        {
+          "name": "Export Analysis PDF",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/export/pdf/{{analysisId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

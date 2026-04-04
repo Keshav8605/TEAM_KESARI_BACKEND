@@ -98,7 +98,8 @@ async def create_analysis(
         summary=analysis["summary"],
         diagnoses=analysis["diagnoses"],
         diagnostic_tests=analysis["diagnostic_tests"],
-        missing_info=analysis["missing_info"]
+        missing_info=analysis["missing_info"],
+        final_consensus=analysis.get("final_consensus") or "",
     )
 
 

@@ -13,6 +13,10 @@ class AnalysisCreateResponse(BaseModel):
     diagnoses: List[Diagnosis]
     diagnostic_tests: List[DiagnosticTest]
     missing_info: List[str]
+    final_consensus: str = Field(
+        default="",
+        description="Brief multi-LLM aide-memoire; differential diagnoses stay in diagnoses[]",
+    )
 
     class Config:
         json_schema_extra = {
@@ -42,7 +46,8 @@ class AnalysisCreateResponse(BaseModel):
                         "rationale": "Detect abnormalities"
                     }
                 ],
-                "missing_info": ["vital signs"]
+                "missing_info": ["vital signs"],
+                "final_consensus": "Combined consensus markdown..."
             }
         }
 
